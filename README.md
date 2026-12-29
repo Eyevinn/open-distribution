@@ -49,3 +49,15 @@ Also `/graphics/update`, `/graphics/stop`, `/graphics/play`, `/graphics/clear` a
 - Templates are code running in an unsandboxed Chromium. Load only templates you trust.
 - No SCTE-35 passthrough, no interlace, no Open Origin integration.
 - Input and program clocks are not locked: expect an occasional repeated or dropped frame.
+
+## More
+
+- [docs/BLOCK.md](docs/BLOCK.md): running as a block, srt-splice and GPU verification
+- [docs/graphics-measurements.md](docs/graphics-measurements.md): cost of OGraf rendering
+- [SECURITY.md](SECURITY.md): reporting vulnerabilities and known design points
+
+## License
+
+Apache-2.0, see [LICENSE](LICENSE). The Docker build downloads
+[gstcefsrc](https://github.com/centricular/gstcefsrc) and the Chromium Embedded Framework, which
+have their own licenses.

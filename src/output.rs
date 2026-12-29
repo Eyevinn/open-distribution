@@ -3,7 +3,7 @@
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use gstreamer as gst;
@@ -13,7 +13,9 @@ use gstreamer_app as gst_app;
 use crate::config::OutputConfig;
 use crate::gst_util;
 
-const RETRY: Duration = Duration::from_secs(1);
+const RETRY_MIN: Duration = Duration::from_secs(1);
+/// A destination that keeps failing is tried (and logged) this seldom at most.
+const RETRY_MAX: Duration = Duration::from_secs(10);
 
 pub struct Output {
     pub name: String,
@@ -53,7 +55,10 @@ impl Output {
             output.running.clone(),
             output.restarts.clone(),
         );
-        std::thread::Builder::new().name(cfg.name.clone()).spawn(move || loop {
+        std::thread::Builder::new().name(cfg.name.clone()).spawn(move || {
+            let mut retry = RETRY_MIN;
+            loop {
+            let started = Instant::now();
             match build(&cfg) {
                 Ok((pipeline, appsrc, srtsink)) => {
                     if pipeline.set_state(gst::State::Playing).is_ok() {
@@ -78,8 +83,13 @@ impl Output {
                 Err(e) => tracing::error!(output = %cfg.name, error = %gst_util::redact(&e.to_string()), "cannot build output"),
             }
             restarts.fetch_add(1, Ordering::Relaxed);
-            std::thread::sleep(RETRY);
-        })?;
+            // An output that worked for a while is retried at once again.
+            if started.elapsed() > RETRY_MAX {
+                retry = RETRY_MIN;
+            }
+            std::thread::sleep(retry);
+            retry = (retry * 2).min(RETRY_MAX);
+        }})?;
         Ok(output)
     }
 

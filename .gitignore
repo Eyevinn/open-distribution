@@ -1,4 +1,3 @@
 target/
 .env
 .DS_Store
-spike/ograf/out/
