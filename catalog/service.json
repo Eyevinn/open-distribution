@@ -1,0 +1,216 @@
+{
+  "_note": "Proposed catalog entry, not submitted. The platform is assumed to derive each environment variable from the PascalCase name; confirm on first import.",
+  "serviceId": "eyevinn-open-distribution",
+  "kind": "instance",
+  "title": "Open Distribution",
+  "category": "media",
+  "license": "APACHE-2.0",
+  "repoUrl": "https://github.com/Eyevinn/open-distribution",
+  "documentationUrl": "https://github.com/Eyevinn/open-distribution#readme",
+  "instanceNoun": "distribution",
+  "description": "GPU transcoder and OGraf graphics burner: SRT or RTMP in, up to four synchronized SRT outputs with the graphics burned in.",
+  "dockerfile": "Dockerfile",
+  "port": 8080,
+  "deployConfig": {
+    "affinity-mode": "required",
+    "api-docs-path": "/openapi.json",
+    "gpu-limit": "1",
+    "extra-tolerations": "eyevinn.se/reserved-for-service=media-gpu:NoSchedule",
+    "memory-mib": "4096",
+    "public-paths": "^/health,^/ready,^/version,^/openapi.json,^/status,^/graphics",
+    "use-stable-image": "true"
+  },
+  "health": {
+    "liveness": "/health",
+    "readiness": "/ready",
+    "version": "/version"
+  },
+  "options": [
+    {
+      "name": "name",
+      "label": "Name",
+      "type": "string",
+      "enums": [],
+      "description": "Name of distribution",
+      "regexValidator": "^\\w+$",
+      "mandatory": true
+    },
+    {
+      "name": "InputUrl",
+      "env": "INPUT_URL",
+      "label": "Input URL",
+      "type": "string",
+      "enums": [],
+      "description": "srt:// (caller, for example to an SRT Splice block), rtmp(s):// (pull) or test://. Use a secret if it carries a passphrase.",
+      "mandatory": true,
+      "sensitive": true
+    },
+    {
+      "name": "Output1Url",
+      "env": "OUTPUT1_URL",
+      "label": "Output 1 SRT URL",
+      "type": "string",
+      "enums": [],
+      "description": "srt:// destination. Use a secret if it carries a passphrase.",
+      "mandatory": true,
+      "sensitive": true
+    },
+    {
+      "name": "Output1Size",
+      "env": "OUTPUT1_SIZE",
+      "label": "Output 1 resolution",
+      "type": "string",
+      "enums": [],
+      "description": "WIDTHxHEIGHT, default the program size"
+    },
+    {
+      "name": "Output1BitrateKbps",
+      "env": "OUTPUT1_BITRATE_KBPS",
+      "label": "Output 1 bitrate (kbit/s)",
+      "type": "number",
+      "enums": [],
+      "description": "Video bitrate, default 6000"
+    },
+    {
+      "name": "Output2Url",
+      "env": "OUTPUT2_URL",
+      "label": "Output 2 SRT URL",
+      "type": "string",
+      "enums": [],
+      "description": "srt:// destination. Use a secret if it carries a passphrase.",
+      "sensitive": true
+    },
+    {
+      "name": "Output2Size",
+      "env": "OUTPUT2_SIZE",
+      "label": "Output 2 resolution",
+      "type": "string",
+      "enums": [],
+      "description": "WIDTHxHEIGHT, default the program size"
+    },
+    {
+      "name": "Output2BitrateKbps",
+      "env": "OUTPUT2_BITRATE_KBPS",
+      "label": "Output 2 bitrate (kbit/s)",
+      "type": "number",
+      "enums": [],
+      "description": "Video bitrate, default 6000"
+    },
+    {
+      "name": "Output3Url",
+      "env": "OUTPUT3_URL",
+      "label": "Output 3 SRT URL",
+      "type": "string",
+      "enums": [],
+      "description": "srt:// destination. Use a secret if it carries a passphrase.",
+      "sensitive": true
+    },
+    {
+      "name": "Output3Size",
+      "env": "OUTPUT3_SIZE",
+      "label": "Output 3 resolution",
+      "type": "string",
+      "enums": [],
+      "description": "WIDTHxHEIGHT, default the program size"
+    },
+    {
+      "name": "Output3BitrateKbps",
+      "env": "OUTPUT3_BITRATE_KBPS",
+      "label": "Output 3 bitrate (kbit/s)",
+      "type": "number",
+      "enums": [],
+      "description": "Video bitrate, default 6000"
+    },
+    {
+      "name": "Output4Url",
+      "env": "OUTPUT4_URL",
+      "label": "Output 4 SRT URL",
+      "type": "string",
+      "enums": [],
+      "description": "srt:// destination. Use a secret if it carries a passphrase.",
+      "sensitive": true
+    },
+    {
+      "name": "Output4Size",
+      "env": "OUTPUT4_SIZE",
+      "label": "Output 4 resolution",
+      "type": "string",
+      "enums": [],
+      "description": "WIDTHxHEIGHT, default the program size"
+    },
+    {
+      "name": "Output4BitrateKbps",
+      "env": "OUTPUT4_BITRATE_KBPS",
+      "label": "Output 4 bitrate (kbit/s)",
+      "type": "number",
+      "enums": [],
+      "description": "Video bitrate, default 6000"
+    },
+    {
+      "name": "VideoFormat",
+      "env": "VIDEO_FORMAT",
+      "label": "Program format",
+      "type": "string",
+      "enums": [],
+      "description": "WIDTHxHEIGHT@FPS, default 1920x1080@50"
+    },
+    {
+      "name": "VideoBackend",
+      "env": "VIDEO_BACKEND",
+      "label": "Video backend",
+      "type": "string",
+      "enums": [
+        "auto",
+        "nvidia",
+        "cpu"
+      ],
+      "description": "auto (default) falls back to CPU if the GPU pipeline does not work; nvidia refuses to start instead"
+    },
+    {
+      "name": "ControlApiToken",
+      "env": "CONTROL_API_TOKEN",
+      "label": "Control API token",
+      "type": "string",
+      "enums": [],
+      "description": "Bearer token for /status and /graphics. Without it they are disabled.",
+      "mandatory": true,
+      "sensitive": true
+    },
+    {
+      "name": "GraphicsSource",
+      "env": "GRAPHICS_SOURCE",
+      "label": "Graphics",
+      "type": "string",
+      "enums": [
+        "cef",
+        "test",
+        "off"
+      ],
+      "description": "cef (OGraf, default), test (half transparent red) or off"
+    },
+    {
+      "name": "GraphicsTemplate",
+      "env": "GRAPHICS_TEMPLATE",
+      "label": "Graphic at start",
+      "type": "string",
+      "enums": [],
+      "description": "Bundled template (lower-third, test-l3) or a manifest URL from an allowed origin"
+    },
+    {
+      "name": "GraphicsData",
+      "env": "GRAPHICS_DATA",
+      "label": "Graphic data (JSON)",
+      "type": "string",
+      "enums": [],
+      "description": "Data for the graphic loaded at start"
+    },
+    {
+      "name": "GraphicsAllowedOrigins",
+      "env": "GRAPHICS_ALLOWED_ORIGINS",
+      "label": "Allowed template origins",
+      "type": "string",
+      "enums": [],
+      "description": "Comma separated origins templates may be loaded from. Templates run unsandboxed: list only origins you trust."
+    }
+  ]
+}

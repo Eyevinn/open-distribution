@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ograf.ebu.io/v1/specification/json-schemas/graphics/schema.json",
+  "id": "eyevinn-test-l3",
+  "name": "Alpha test lower third",
+  "main": "graphic.mjs",
+  "supportsRealTime": true,
+  "supportsNonRealTime": false,
+  "schema": {
+    "type": "object",
+    "properties": {
+      "name": { "type": "string", "default": "Open Distribution" },
+      "animate": { "type": "boolean", "default": false }
+    }
+  }
+}

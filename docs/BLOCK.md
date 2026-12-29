@@ -1,0 +1,41 @@
+# Open Distribution as a Liivo block
+
+Image: the root `Dockerfile`. Proposed catalog metadata: `catalog/service.json`.
+
+## Import
+
+| Setting | Value |
+|---|---|
+| Repository | `https://github.com/Eyevinn/open-distribution` (the builder needs it to be public) |
+| Kind / category / license | instance / media / Apache-2.0 |
+| Port, health, readiness | 8080, `GET /health`, `GET /ready` |
+| GPU | `gpu-limit` 1, toleration `eyevinn.se/reserved-for-service=media-gpu:NoSchedule` (as `eyevinn-strom`) |
+| Memory | 4096 MiB (proposal, not measured) |
+
+The image build compiles `gstcefsrc` and downloads CEF, so it is slow and large.
+
+## SRT through srt-splice
+
+A block cannot receive UDP, so input and outputs are SRT callers. Each stream has its own
+streamid. State the direction; `#!::r=ID,m=request` receives and `m=publish` sends, URL encoded:
+
+```
+InputUrl    srt://RELAY:PORT?streamid=%23!%3A%3Ar%3Din%2Cm%3Drequest
+Output1Url  srt://RELAY:PORT?streamid=%23!%3A%3Ar%3Dout1%2Cm%3Dpublish
+```
+
+Add `&passphrase=...&latency=...` as needed and store the whole URL as a secret.
+
+## Verify on the GPU node (nothing here has run on a GPU yet)
+
+1. `docker run --rm --gpus all IMAGE gpu-check` prints `GPU pipeline works`, or the reason.
+2. Start with `VIDEO_BACKEND=nvidia`, so it cannot silently fall back.
+3. `GET /status`: `backend` is `nvidia`, `srtBytesSent` grows for every connected output.
+4. Play an output and check the graphic: edges, transparency and colour.
+5. Measure with one 1080p50 input, three outputs and an animated graphic: CPU
+   (`kubectl top` or `pidstat`), PCIe traffic and NVENC/NVDEC use (`nvidia-smi dmon -s put`),
+   latency. Compare with `GRAPHICS_SOURCE=off`.
+6. Stop the input and then the renderer: the outputs must continue.
+
+Open points: whether the Ubuntu build of the `nvcodec` plugin and NVRTC work with the node's
+driver; whether decoder output crosses into the program pipeline without a copy; CEF sandboxing.

@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: transparent; }
+  #layer { position: fixed; inset: 0; }
+  #layer > * { position: absolute; inset: 0; }
+</style>
+<div id="layer"></div>
+<script type="module">
+// Minimal OGraf renderer: loads one graphic from ?manifest=…&data=<json> and plays it.
+const q = new URLSearchParams(location.search);
+const manifestUrl = new URL(q.get("manifest"), location.href);
+const data = JSON.parse(q.get("data") ?? "{}");
+
+try {
+  const manifest = await (await fetch(manifestUrl)).json();
+  const { default: Graphic } = await import(new URL(manifest.main, manifestUrl).href);
+  customElements.define("ograf-graphic", Graphic);
+  const el = document.createElement("ograf-graphic");
+  document.getElementById("layer").append(el);
+  await el.load({
+    data,
+    renderType: "realtime",
+    renderCharacteristics: {
+      resolution: { width: innerWidth, height: innerHeight },
+      frameRate: Number(q.get("fps") ?? 50),
+    },
+  });
+  await el.playAction({});
+  window.ograf = el;
+  console.log("ograf: playing", manifest.id);
+} catch (err) {
+  // A broken template must leave the layer fully transparent.
+  document.getElementById("layer").replaceChildren();
+  console.error("ograf:", err);
+}
+</script>

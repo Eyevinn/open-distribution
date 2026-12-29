@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ograf.ebu.io/v1/specification/json-schemas/graphics/schema.json",
+  "id": "eyevinn-lower-third",
+  "name": "Lower third",
+  "main": "graphic.mjs",
+  "version": "1",
+  "supportsRealTime": true,
+  "supportsNonRealTime": false,
+  "schema": {
+    "type": "object",
+    "properties": {
+      "title": { "type": "string", "default": "Name" },
+      "subtitle": { "type": "string", "default": "" }
+    }
+  }
+}

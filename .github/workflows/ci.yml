@@ -1,0 +1,48 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
+  image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: open-distribution:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: End to end in the image (CPU, OGraf in CEF, two SRT outputs)
+        run: |
+          mkdir -p out && chmod 777 out
+          docker run --rm --shm-size=256m -e GRAPHICS=cef -e DURATION=14 \
+            -v "$PWD/scripts:/scripts:ro" -v "$PWD/out:/out" \
+            --entrypoint /scripts/smoke.sh open-distribution:ci /out /usr/local/bin/entrypoint.sh
+      - name: Check the burned in graphics
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+          scripts/check-frame.sh out/out1.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke
+          path: out/
