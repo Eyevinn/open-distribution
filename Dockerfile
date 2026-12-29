@@ -15,9 +15,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /src
 RUN git init . && git fetch --depth 1 https://github.com/centricular/gstcefsrc.git "$GSTCEFSRC_REF" \
     && git checkout FETCH_HEAD
-# CMake downloads the CEF version upstream pins.
-RUN cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -S . -B build && cmake --build build
-RUN strip --strip-unneeded build/Release/*.so*
+# CMake downloads the CEF version upstream pins. Keep only the stripped result in the layer.
+RUN cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -S . -B build && cmake --build build \
+    && strip --strip-unneeded build/Release/*.so* && mv build/Release /out && rm -rf /src/build /src/third_party
 
 FROM ubuntu:26.04 AS build
 ENV DEBIAN_FRONTEND=noninteractive
@@ -45,7 +45,7 @@ RUN sed -i 's/^Components:.*/Components: main universe multiverse restricted/' /
     && ln -sf "$nvrtc" "$(dirname "$nvrtc")/libnvrtc.so" \
     && useradd --uid 10001 --create-home --home-dir /home/od --shell /usr/sbin/nologin od \
     && install -d -m 1777 /tmp/.X11-unix
-COPY --from=cef /src/build/Release /opt/gstcef
+COPY --from=cef /out /opt/gstcef
 COPY --from=build /src/target/release/open-distribution /usr/local/bin/open-distribution
 COPY web /usr/share/open-distribution/web
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
