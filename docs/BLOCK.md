@@ -45,6 +45,6 @@ driver; whether decoder output crosses into the program pipeline without a copy;
 Templates are code in a Chromium without a sandbox. In place: an origin allow list, a content
 security policy on the renderer page, a renderer environment without the service's configuration,
 and a non-dumpable service process. This is **not** a privilege boundary: the renderer has the same
-user as the service, and `tini` and the Xvfb shell still hold the full environment, secrets
-included, readable in `/proc`. Until the renderer runs under its own user or in its own container,
+user as the service, and `tini` still holds the full environment, secrets included, readable
+in `/proc`. Until the renderer runs under its own user or in its own container,
 load only templates you trust.
