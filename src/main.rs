@@ -58,7 +58,18 @@ fn main() -> Result<()> {
     }
 }
 
+/// The renderer runs untrusted templates as the same user. Keep it out of this process's memory and
+/// environment (/proc/<pid>/environ holds the secrets).
+fn deny_inspection() {
+    #[cfg(target_os = "linux")]
+    // SAFETY: PR_SET_DUMPABLE only takes integer arguments.
+    if unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 0) } != 0 {
+        tracing::warn!("cannot make the process non-dumpable");
+    }
+}
+
 async fn run() -> Result<()> {
+    deny_inspection();
     let cfg = Arc::new(config::Config::from_env()?);
     let (backend, backend_problem) = backend::select(cfg.backend)?;
     tracing::info!(
@@ -82,7 +93,8 @@ async fn run() -> Result<()> {
     let renderer = tokio::net::TcpListener::bind(("127.0.0.1", cfg.renderer_port))
         .await
         .context("renderer port")?;
-    let renderer_app = api::renderer_router(&cfg.web_dir, control.clone());
+    let renderer_app =
+        api::renderer_router(&cfg.web_dir, control.clone(), &cfg.allowed_template_origins);
     tokio::spawn(async move {
         if let Err(e) = axum::serve(renderer, renderer_app).await {
             tracing::error!(error = %e, "renderer server stopped");

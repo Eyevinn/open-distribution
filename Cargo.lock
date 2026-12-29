@@ -597,6 +597,7 @@ dependencies = [
  "axum",
  "gstreamer",
  "gstreamer-app",
+ "libc",
  "serde",
  "serde_json",
  "tokio",

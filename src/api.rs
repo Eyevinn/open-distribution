@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::{Path, Query, State};
-use axum::http::{header, HeaderMap, StatusCode};
+use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -205,7 +205,28 @@ async fn file(State(web_dir): State<Arc<str>>, Path(path): Path<String>) -> Resp
     }
 }
 
-pub fn renderer_router(web_dir: &str, control: graphics::Control) -> Router {
+/// What the renderer page may load. Redirects are checked against this too.
+fn content_security_policy(allowed_origins: &[String]) -> String {
+    let origins: String = allowed_origins
+        .iter()
+        .filter(|o| !o.contains([';', ',', ' ']))
+        .map(|o| format!(" {o}"))
+        .collect();
+    format!(
+        "default-src 'none'; script-src 'self'{origins}; connect-src 'self'{origins}; \
+         style-src 'self' 'unsafe-inline'{origins}; img-src 'self' data:{origins}; \
+         media-src 'self'{origins}; font-src 'self' data:{origins}; frame-src 'none'; \
+         object-src 'none'; base-uri 'none'; form-action 'none'"
+    )
+}
+
+pub fn renderer_router(
+    web_dir: &str,
+    control: graphics::Control,
+    allowed_origins: &[String],
+) -> Router {
+    let policy = HeaderValue::from_str(&content_security_policy(allowed_origins))
+        .unwrap_or_else(|_| HeaderValue::from_static("default-src 'self'"));
     let files = Router::new()
         .route("/{*path}", get(file))
         .with_state(Arc::<str>::from(web_dir));
@@ -213,4 +234,15 @@ pub fn renderer_router(web_dir: &str, control: graphics::Control) -> Router {
         .route("/state", get(state))
         .with_state(control)
         .merge(files)
+        .layer(axum::middleware::map_response(
+            move |mut response: Response| {
+                let policy = policy.clone();
+                async move {
+                    response
+                        .headers_mut()
+                        .insert(header::CONTENT_SECURITY_POLICY, policy);
+                    response
+                }
+            },
+        ))
 }

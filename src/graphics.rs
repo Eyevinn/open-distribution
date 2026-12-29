@@ -115,6 +115,20 @@ pub fn resolve_manifest(cfg: &Config, template: &str) -> Result<String> {
     Ok(path)
 }
 
+fn renderer_may_see(name: &str) -> bool {
+    const NAMES: [&str; 8] = [
+        "PATH",
+        "HOME",
+        "DISPLAY",
+        "TMPDIR",
+        "LANG",
+        "LD_LIBRARY_PATH",
+        "XDG_RUNTIME_DIR",
+        "RUST_LOG",
+    ];
+    NAMES.contains(&name) || name.starts_with("GST_")
+}
+
 fn socket_path() -> String {
     std::env::temp_dir()
         .join(format!("od-gfx-{}.sock", std::process::id()))
@@ -213,13 +227,9 @@ async fn run_once(cfg: &Config, program: &Arc<Program>, stats: &Arc<Stats>) -> R
             cfg.size.height.to_string(),
             cfg.fps.to_string(),
         ])
-        // The renderer needs none of the service's secrets.
-        .env_remove("CONTROL_API_TOKEN")
-        .env_remove("INPUT_URL")
-        .env_remove("OUTPUT1_URL")
-        .env_remove("OUTPUT2_URL")
-        .env_remove("OUTPUT3_URL")
-        .env_remove("OUTPUT4_URL")
+        // Allow list: the renderer gets none of the service's configuration or secrets.
+        .env_clear()
+        .envs(std::env::vars_os().filter(|(name, _)| name.to_str().is_some_and(renderer_may_see)))
         .stdin(Stdio::piped())
         .kill_on_drop(true)
         .spawn()?;
