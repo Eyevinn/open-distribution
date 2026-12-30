@@ -25,11 +25,11 @@ function showLogin(message) {
 
 async function get(path) {
   const response = await fetch(path, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { 'X-Control-Token': token },
     signal: AbortSignal.timeout(5000),
   });
   if (response.status === 401 || response.status === 403) {
-    const error = new Error(response.status === 401 ? 'Wrong token.' : await response.text());
+    const error = new Error(response.status === 401 ? 'Wrong token, or the platform sign-in has expired (reload the page).' : await response.text());
     error.auth = true;
     throw error;
   }

@@ -38,6 +38,7 @@ curl -fsS "${auth[@]}" http://127.0.0.1:18080/status >"$OUT/status.json"
 # Monitor: the page is open, its data and stills need the token. Stills are made once asked for.
 monitor=http://127.0.0.1:18080/monitor
 curl -fsS -o /dev/null "$monitor"
+curl -fsS -H 'X-Control-Token: smoke-token' -o /dev/null "$monitor/data"
 test "$(curl -s -o /dev/null -w '%{http_code}' "$monitor/data")" = 401
 test "$(curl -s -o /dev/null -w '%{http_code}' "$monitor/thumbnail/program")" = 401
 for name in input program; do

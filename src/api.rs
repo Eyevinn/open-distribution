@@ -47,10 +47,10 @@ fn authorize(app: &App, headers: &HeaderMap) -> Result<(), Response> {
         )
             .into_response());
     };
-    let given = headers
-        .get(header::AUTHORIZATION)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.strip_prefix("Bearer "));
+    let text = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
+    // A platform sign-in in front of the service may need `Authorization` for itself.
+    let given = text("x-control-token")
+        .or_else(|| text(header::AUTHORIZATION.as_str()).and_then(|v| v.strip_prefix("Bearer ")));
     match given {
         Some(given) if same(given.as_bytes(), token.as_bytes()) => Ok(()),
         _ => Err(StatusCode::UNAUTHORIZED.into_response()),

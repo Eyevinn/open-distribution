@@ -17,7 +17,7 @@
     "gpu-limit": "1",
     "extra-tolerations": "eyevinn.se/reserved-for-service=media-gpu:NoSchedule",
     "memory-mib": "4096",
-    "public-paths": "^/health,^/ready,^/version,^/openapi.json,^/status,^/graphics,^/monitor",
+    "public-paths": "^/health,^/ready,^/version,^/openapi.json,^/status,^/graphics",
     "use-stable-image": "true"
   },
   "health": {

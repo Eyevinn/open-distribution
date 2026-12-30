@@ -49,7 +49,10 @@ stream the address shown is the other end: `m=request` for an output, `m=publish
 
 The stills are single H.264 pictures made by the video backend, so uncompressed video stays in GPU
 memory, and they are only made while somebody is looking. The browser decodes them with WebCodecs,
-which needs HTTPS or localhost. On a platform that guards paths, `^/monitor` must be public.
+which needs HTTPS or localhost.
+
+On a platform that guards paths, leave `/monitor` behind the platform sign-in. The page sends the
+control token in `X-Control-Token`, so `Authorization` stays free for the gate.
 
 ## Template isolation
 
